@@ -22,6 +22,14 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 
+/** Shared by the bundled skill and by hosts that expose only tool descriptions. */
+export const SCREENSHOT_GUIDANCE =
+  'The screenshot card shows the user a PNG. The model receives a JSON summary. '
+  + 'Read text with ios_sim_find_text and controls with ios_sim_ui_tree. '
+  + 'For visual details those tools cannot recover, use a separate image reader only if the active '
+  + 'route supports image input and the user explicitly permits sharing this capture with the model. '
+  + 'If either is uncertain, keep the image local and ask the user about the missing detail.'
+
 /** Kebab-case skill id, addressable as `/ios-ui-automation`. */
 export const IOS_SKILL_NAME = 'ios-ui-automation'
 
@@ -51,7 +59,7 @@ The loop is **observe once → act with an assertion → observe again only if t
 | \`ios_sim_screenshot\` | ~0.3 s | showing the USER a picture |
 
 - Start with \`ios_sim_find_text\`. Reach for \`ios_sim_ui_tree\` when you need an element's identity (identifier / label / type) rather than its text.
-- The screenshot path is for humans. Do NOT feed it to an image-reading tool: on a text-only model that call always fails, and pixel-diffing is never how you check whether a tap worked (see *Confirming*).
+- ${SCREENSHOT_GUIDANCE}
 - On a real device the tree is depth-capped by default (an uncapped snapshot of a busy app measured **32.6 s / 751 KB**; capped it is ~2 s). Pass \`max_depth\` to go deeper only when you truly need it.
 
 ## Acting

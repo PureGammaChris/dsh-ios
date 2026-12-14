@@ -43,6 +43,12 @@ DSH iOS Simulator gives the agent a real iOS Simulator inside the conversation �
 | ⚡ **SwiftUI preview hot reload** | `ios_sim_preview` generates a disposable host app outside your package, builds your previews as a dylib, and hot-swaps edits into the running simulator without relaunching (~2–5 s). |
 | 🧭 **Semantic UI automation** | `ios_sim_ui_tree` dumps the accessibility tree (AXe-backed) and `ios_sim_tap_element` taps by label or identifier; `ios_sim_find_text` OCRs the screen when the tree is empty or degenerate, and `ios_sim_tap_text` taps the matched text — identity- and text-based taps instead of guessed coordinates. |
 
+## DeepSeek V4.1 Flash 1214 and screenshots
+
+Select `deepseek-flash` in Harness for the [official 1214 release](https://api-docs.deepseek.com/updates/). Check the selected route's image capability separately, especially with custom endpoints. The plugin leaves model selection and device permissions to the host.
+
+For a missing label, start with OCR or the accessibility tree. For a visual issue such as a clipped icon, the user can inspect the screenshot card. A model can inspect that capture only through a separate image reader on an image-capable route, with explicit user permission to share it. The plugin sends no screenshot bytes to the model. Confirm actions through observable state changes even when image input is enabled.
+
 ## Tools
 
 All 22 tools are registered on every host and return plain JSON — visual bytes reach the UI only through `presentationMeta` + signed routes, never as image blocks. Simulator udids route through simctl/serve-sim; physical-device udids route through WebDriverAgent automatically. On non-macOS hosts (or when serve-sim is unresolvable) the tools stay registered but fail with an explanatory error; the one exception is `ios_sim_preview` `status`, which truthfully reports `{ running: false }` on any host.

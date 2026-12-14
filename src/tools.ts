@@ -1,8 +1,7 @@
 /**
  * Model-facing tools for the iOS Simulator plugin.
  *
- * Every tool returns plain JSON (never an image content block — the DeepSeek
- * adapter rejects image blocks anywhere in a request). Visual bytes reach the
+ * Tools return JSON summaries even when the model accepts images. Visual bytes reach the
  * UI only through `output.presentationMeta`, which projects pure, replayable
  * data (device udid, screenshot file path, stable stream route id) — the
  * client/web-route layer re-mints access at render time.
@@ -19,6 +18,7 @@ import {
   type ToolDefinition,
 } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from './json-value.js'
+import { SCREENSHOT_GUIDANCE } from './skill.js'
 import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import {
   filterInstalledApps,
@@ -1115,11 +1115,8 @@ export function createSimTools(host: SimHostController, options: SimToolsOptions
     name: 'ios_sim_screenshot',
     description: 'Capture a PNG screenshot of a booted iOS Simulator — or of a USB-connected physical '
       + 'iOS device (pass its udid from ios_sim_devices.realDevices; captured through WebDriverAgent) — '
-      + 'and return a small JSON summary (path, bytes, device). The image itself reaches the UI through '
-      + 'the tool card, never as an image block in the result. The returned path is for the USER to '
-      + 'look at: do NOT feed it to an image-reading tool unless this model accepts image input — on a '
-      + 'text-only model that call always fails. To READ the screen, use ios_sim_find_text (OCR text + '
-      + 'coordinates) or ios_sim_ui_tree (accessibility elements) instead.',
+      + 'and return its path, byte count, dimensions when available, and device. '
+      + SCREENSHOT_GUIDANCE,
     parameters: {
       udid: {
         type: 'string',

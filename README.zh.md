@@ -43,6 +43,12 @@ DSH iOS 模拟器让智能体在对话里拥有一台真正的 iOS 模拟器，�
 | ⚡ **SwiftUI 预览热重载** | `ios_sim_preview` 在包之外生成一次性宿主 App，把你的预览编译成 dylib，编辑后无需重启即可热替换进正在运行的模拟器（约 2–5 秒）。 |
 | 🧭 **语义化 UI 自动化** | `ios_sim_ui_tree` 导出无障碍元素树（基于 AXe），`ios_sim_tap_element` 按标签或标识符点击；当元素树为空或退化时，`ios_sim_find_text` 直接对屏幕做 OCR，`ios_sim_tap_text` 点击命中的文字——按身份或按文字点击，而不是猜坐标。 |
 
+## DeepSeek V4.1 Flash 1214 与截图
+
+使用官方 API 时，在 Harness 中选择 `deepseek-flash` 调用 [1214 版本](https://api-docs.deepseek.com/zh-cn/updates/)。使用自定义端点时，需单独确认当前模型路由是否支持图片输入。模型选择和设备权限由宿主管理。
+
+查找文字或控件时，优先使用 OCR 或无障碍树。检查图标是否被裁切等视觉问题时，用户可以直接查看截图卡片。只有当前路由支持图片输入、用户明确允许将这张截图分享给模型，并且宿主提供独立的图片读取工具时，才让模型查看截图。插件不会自动把截图内容发送给模型。验证操作结果仍应依据可观察的界面状态变化。
+
 ## 工具
 
 全部 22 个工具在任何主机上都会注册，且只返回纯 JSON——视觉数据只通过 `presentationMeta` + 签名路由进入界面，绝不以图片块形式返回。模拟器 udid 自动走 simctl/serve-sim，真机 udid 自动走 WebDriverAgent。非 macOS 主机（或 serve-sim 无法解析）上工具仍然注册，但调用时会返回明确的错误；唯一的例外是 `ios_sim_preview` 的 `status`，它在任何主机上都会如实返回 `{ running: false }`。

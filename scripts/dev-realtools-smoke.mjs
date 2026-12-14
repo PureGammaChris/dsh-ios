@@ -113,7 +113,7 @@ const {
   resolveAppByName,
 } = await import(join(root, 'lib', 'app-list.js'))
 const { parseStringsText, readStrings } = await import(join(root, 'lib', 'plist.js'))
-const { IOS_SKILL_CONTENT } = await import(join(root, 'lib', 'skill.js'))
+const { IOS_SKILL_CONTENT, SCREENSHOT_GUIDANCE } = await import(join(root, 'lib', 'skill.js'))
 
 /**
  * Captured `GET /session/<sid>/source` from the dev iPhone (iOS 26.6,
@@ -548,6 +548,10 @@ try {
       && shot.device.udid === FAKE_REAL_UDID && shot.device.name === 'Smoke Phone'
       && fakeWda.__state.ensureRunningCalls === 1,
     `${shot.path} (${shot.bytes} bytes)`,
+  )
+  step(
+    'screenshot guidance also reaches profiles without the bundled skill',
+    tools.iosSimScreenshot.description.includes(SCREENSHOT_GUIDANCE),
   )
   const shotMeta = tools.iosSimScreenshot.output.presentationMeta({ udid: FAKE_REAL_UDID }, shot)
   step(
