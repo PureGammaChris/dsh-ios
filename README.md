@@ -49,6 +49,8 @@ Select `deepseek-flash` in Harness for the [official 1214 release](https://api-d
 
 For a missing label, start with OCR or the accessibility tree. For a visual issue such as a clipped icon, the user can inspect the screenshot card. A model can inspect that capture only through a separate image reader on an image-capable route, with explicit user permission to share it. The plugin sends no screenshot bytes to the model. Confirm actions through observable state changes even when image input is enabled.
 
+Screenshot, interaction, element-tap and text-tap results include the original capture’s `sha256` in the JSON summary. If an authorized local reader finds a different digest, discard that observation and capture again. Re-encoding alone can change the digest. Verify the effect through UI state before considering another action.
+
 ## Tools
 
 All 22 tools are registered on every host and return plain JSON — visual bytes reach the UI only through `presentationMeta` + signed routes, never as image blocks. Simulator udids route through simctl/serve-sim; physical-device udids route through WebDriverAgent automatically. On non-macOS hosts (or when serve-sim is unresolvable) the tools stay registered but fail with an explanatory error; the one exception is `ios_sim_preview` `status`, which truthfully reports `{ running: false }` on any host.

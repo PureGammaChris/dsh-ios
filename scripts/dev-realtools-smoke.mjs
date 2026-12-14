@@ -68,6 +68,7 @@
  *   never touched.
  */
 
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -545,6 +546,8 @@ try {
     'ios_sim_screenshot real udid → WDA screenshot into the shared cache layout',
     typeof shot.path === 'string' && shot.path.includes(join(cacheDir, 'screenshots', `screenshot-${FAKE_REAL_UDID}-`))
       && existsSync(shot.path) && shot.bytes > 0 && shot.width === 1 && shot.height === 1
+      && shot.sha256 === createHash('sha256').update(readFileSync(shot.path)).digest('hex')
+      && !JSON.stringify(shot).includes(TINY_PNG_B64)
       && shot.device.udid === FAKE_REAL_UDID && shot.device.name === 'Smoke Phone'
       && fakeWda.__state.ensureRunningCalls === 1,
     `${shot.path} (${shot.bytes} bytes)`,
@@ -572,7 +575,7 @@ try {
   step(
     'interact keeps the ~300 ms settle + fresh screenshot shape',
     typeof tapped.path === 'string' && existsSync(tapped.path) && tapped.path !== shot.path
-      && tapped.bytes > 0 && tapped.device.udid === FAKE_REAL_UDID,
+      && tapped.bytes > 0 && tapped.sha256 === shot.sha256 && tapped.device.udid === FAKE_REAL_UDID,
     tapped.path,
   )
   const home = await tools.iosSimInteract.execute(
@@ -1001,7 +1004,8 @@ process.exit(1)
   const tapMeta = uiTools.iosSimTapElement.output.presentationMeta({ label: '无闹钟' }, tapElement)
   step(
     'tap_element keeps the sim-screenshot presentationMeta',
-    tapMeta.kind === 'sim-screenshot' && tapMeta.screenshotPath === tapElement.path,
+    tapMeta.kind === 'sim-screenshot' && tapMeta.screenshotPath === tapElement.path
+      && tapElement.sha256 === createHash('sha256').update(readFileSync(tapElement.path)).digest('hex'),
   )
   await expectThrow(
     'tap_element no-match uses the shared resolver error',

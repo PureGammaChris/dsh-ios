@@ -25,6 +25,8 @@ import type { Context } from '@deepseek-ai/cordis'
 /** Shared by the bundled skill and by hosts that expose only tool descriptions. */
 export const SCREENSHOT_GUIDANCE =
   'The screenshot card shows the user a PNG. The model receives a JSON summary. '
+  + 'The sha256 field identifies the exact captured file. If a permitted reader reports different bytes, '
+  + 'discard the stale observation. A digest alone cannot confirm a UI change. '
   + 'Read text with ios_sim_find_text and controls with ios_sim_ui_tree. '
   + 'For visual details those tools cannot recover, use a separate image reader only if the active '
   + 'route supports image input and the user explicitly permits sharing this capture with the model. '

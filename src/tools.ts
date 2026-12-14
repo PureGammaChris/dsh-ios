@@ -19,7 +19,8 @@ import {
 } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from './json-value.js'
 import { SCREENSHOT_GUIDANCE } from './skill.js'
-import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { describeBuffer, describeFile } from './screenshot-summary.js'
 import {
   filterInstalledApps,
   listPhysicalDeviceApps,
@@ -127,6 +128,7 @@ export interface SimShutdownResult {
 export interface SimScreenshotResult {
   path: string
   bytes: number
+  sha256: string
   width?: number
   height?: number
   device: SimDeviceInfo
@@ -136,6 +138,7 @@ export interface SimInteractResult {
   action: 'tap' | 'type' | 'button' | 'gesture' | 'scroll'
   path: string
   bytes: number
+  sha256: string
   width?: number
   height?: number
   device: SimDeviceInfo
@@ -583,30 +586,10 @@ class ScreenshotStore {
   }
 }
 
-/** Read PNG dimensions from the IHDR chunk (best effort, 24-byte header). */
-function readPngSize(path: string): { width: number; height: number } | undefined {
-  try {
-    const fd = openSync(path, 'r')
-    try {
-      const header = Buffer.alloc(24)
-      if (readSync(fd, header, 0, 24, 0) !== 24) return undefined
-      const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-      const isPng = header.subarray(0, 8).equals(pngSignature)
-      const isIhdr = header.subarray(12, 16).toString('ascii') === 'IHDR'
-      if (!isPng || !isIhdr) return undefined
-      return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) }
-    } finally {
-      closeSync(fd)
-    }
-  } catch {
-    return undefined
-  }
-}
-
-/** Screenshot summary used by `ios_sim_screenshot` and `ios_sim_interact`. */
 interface ScreenshotCapture {
   path: string
   bytes: number
+  sha256: string
   width?: number
   height?: number
   device: SimDeviceInfo
@@ -620,12 +603,9 @@ async function captureScreenshot(
   const device = await getDevice(udid)
   const path = store.nextPath(device.udid)
   await takeScreenshot(device.udid, path, signal)
-  const bytes = statSync(path).size
-  const size = readPngSize(path)
   return {
     path,
-    bytes,
-    ...(size === undefined ? {} : { width: size.width, height: size.height }),
+    ...await describeFile(path, signal),
     device: { udid: device.udid, name: device.name, runtime: device.runtime, state: device.state },
   }
 }
@@ -648,18 +628,15 @@ async function captureWdaScreenshot(
     throw new Error(`${tool}: the WebDriverAgent screenshot failed: ${errorMessage(error)}`)
   }
   const path = store.nextPath(device.udid)
+  const png = Buffer.from(shot.pngBase64, 'base64')
   try {
-    writeFileSync(path, Buffer.from(shot.pngBase64, 'base64'))
+    writeFileSync(path, png)
   } catch (error) {
     throw new Error(`${tool}: could not write the screenshot to ${path}: ${errorMessage(error)}`)
   }
-  const bytes = statSync(path).size
-  const size = readPngSize(path)
-    ?? (shot.width !== undefined && shot.height !== undefined ? { width: shot.width, height: shot.height } : undefined)
   return {
     path,
-    bytes,
-    ...(size === undefined ? {} : { width: size.width, height: size.height }),
+    ...describeBuffer(png, shot),
     device: realDeviceSummary(device),
   }
 }
@@ -1133,6 +1110,7 @@ export function createSimTools(host: SimHostController, options: SimToolsOptions
         properties: {
           path: { type: 'string', required: true },
           bytes: { type: 'integer', required: true },
+          sha256: { type: 'string', required: true },
           width: { type: 'integer' },
           height: { type: 'integer' },
           device: { ...deviceSchema, required: true },
@@ -1215,6 +1193,7 @@ export function createSimTools(host: SimHostController, options: SimToolsOptions
           action: { type: 'string', required: true, enum: ['tap', 'type', 'button', 'gesture', 'scroll'] },
           path: { type: 'string', required: true },
           bytes: { type: 'integer', required: true },
+          sha256: { type: 'string', required: true },
           width: { type: 'integer' },
           height: { type: 'integer' },
           device: { ...deviceSchema, required: true },
